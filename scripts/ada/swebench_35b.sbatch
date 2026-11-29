@@ -10,6 +10,7 @@
 #SBATCH --signal=B:USR1@300
 #SBATCH --requeue
 #SBATCH --open-mode=append
+#SBATCH --exclude=gnode075
 #SBATCH --job-name=hs-swebench35b
 #SBATCH --output=logs/%x-%j.out
 
@@ -17,8 +18,9 @@
 # summary) on all ten instances with qwen3.6:35b-a3b (pilot/model_35b.json) in place
 # of the pinned 7B. The main results and pilot/model.json are untouched.
 #
-# One Ollama server spans the four 2080 Tis (22.6 GB of weights plus four 16k
-# contexts) and serves four workers at once; worker k takes instances k, k+4, k+8.
+# One Ollama server spans the four 2080 Tis (22.6 GB of weights, 16k context).
+# gnode075 is excluded: its driver is 570 (CUDA 12.8), and cuBLAS failed there
+# (job 107196, "an internal operation failed"); the 7B ran on driver 580 nodes.
 # If the model is not on this node's /ssd_scratch yet, the job downloads it first
 # (22.6 GB, ~3 h, GPUs idle meanwhile; hence the 12 h limit). Freed 2080 Ti nodes
 # are taken within minutes, so queueing this job directly holds a place in line,
@@ -34,7 +36,11 @@ set -euo pipefail
 cd ~/code/HarnessSpec
 PY=~/venvs/ai-cu121/bin/python
 export PYTHONUNBUFFERED=1 PYTHONPATH=src HARNESSSPEC_MODEL_PIN=pilot/model_35b.json
-export OLLAMA_MODELS=/ssd_scratch/$USER/ollama-models OLLAMA_NUM_PARALLEL=4 OLLAMA_SCHED_SPREAD=1
+# Ollama 0.32 serves qwen35moe one request at a time ("does not currently support
+# parallel requests"), so a single worker: queued requests would count against each
+# attempt's 900 s wall-clock budget, which the 7B never came near.
+export OLLAMA_MODELS=/ssd_scratch/$USER/ollama-models OLLAMA_NUM_PARALLEL=1 OLLAMA_SCHED_SPREAD=1
+WORKERS=${WORKERS:-1}
 ENVS=$HOME/.conda/envs
 PYBIN=$HOME/opt/pybin
 mkdir -p "$PYBIN"
@@ -48,6 +54,11 @@ mkdir -p "$RUN" "$OUT"
 
 echo "job=$SLURM_JOB_ID restart=${SLURM_RESTART_COUNT:-0} node=$(hostname) start=$(date -Is) commit=$(git rev-parse --short HEAD)"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | cut -d. -f1)
+if [ "$DRIVER" -lt 580 ]; then
+  echo "driver $DRIVER < 580 on $(hostname); cuBLAS failed on such a node (job 107196). Resubmit with --exclude=$(hostname)" >&2
+  exit 1
+fi
 source scripts/ada/ollama_job.sh
 start_ollama "$RUN/ollama-$SLURM_JOB_ID.log"
 ensure_model qwen3.6:35b-a3b
@@ -65,7 +76,7 @@ fi
 N=$($PY -c "import json; print(len(json.load(open('pilot/swebench_instances.json'))['instances']))")
 worker() {
   local k=$1 i id
-  for ((i = k; i < N; i += 4)); do
+  for ((i = k; i < N; i += WORKERS)); do
     id=$($PY -c "import json,sys; print(json.load(open('pilot/swebench_instances.json'))['instances'][int(sys.argv[1])]['instance_id'])" "$i")
     echo "worker=$k instance=$id start=$(date -Is)"
     $PY pilot/run_swebench.py --designers A D --seeds 1 --instances "$id" --repo-summary \
@@ -75,7 +86,7 @@ worker() {
   done
 }
 PIDS=()
-for k in 0 1 2 3; do worker "$k" & PIDS+=($!); done
+for ((k = 0; k < WORKERS; k++)); do worker "$k" & PIDS+=($!); done
 trap 'echo "USR1: requeue"; kill "${PIDS[@]}" 2>/dev/null || true; wait; scontrol requeue $SLURM_JOB_ID' USR1
 wait "${PIDS[@]}"
 $PY scripts/ada/merge_swebench.py 35b

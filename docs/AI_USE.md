@@ -248,5 +248,5 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
   - Ada: `watch_2080ti.sh` waits for a fully idle 2080 Ti node. It then submits a CPU-only download into that node's `/ssd_scratch` (`pull_model.sbatch`) and the 4-GPU run after it on the same node (`swebench_35b.sbatch`).
   - Freed 2080 Ti nodes were taken within minutes, so the run was queued directly as one 4-GPU job instead. It downloads the model into `/ssd_scratch` itself (the GPUs sit idle for about 3 hours), which holds a place in line.
   - The run starts with the smoke test and stops if the digest, CUDA or full GPU placement check fails.
-  - Four workers share one Ollama server (`OLLAMA_NUM_PARALLEL=4`), so batched decoding may not repeat the same output on a rerun with the same seed.
+  - First attempt (job 107196, gnode075, driver 570) crashed in cuBLAS on D's first design call. Fixture A had resolved in 7 steps at 2.7 s per call. Ollama also reported that `qwen35moe` cannot serve parallel requests. The rerun uses one worker, so no attempt's 900 s budget includes queueing, and excludes gnode075.
 - Results will go in `pilot/swebench_35b/` and `pilot/swebench_results_35b.json`.
