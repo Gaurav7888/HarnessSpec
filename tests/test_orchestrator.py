@@ -287,3 +287,37 @@ class DigestEquivalenceTests(unittest.TestCase):
     def test_other_digest_is_refused(self):
         with self.assertRaises(RuntimeError):
             self._client("sha256:" + "0" * 64)
+
+
+class PinOverrideTests(unittest.TestCase):
+    """HARNESSSPEC_MODEL_PIN points a run at another pin without editing pilot/model.json."""
+
+    def test_env_var_selects_the_pin_for_every_loader(self):
+        import os
+        import subprocess
+        import sys
+
+        code = ("from harnessspec.llm import load_pin, MODEL_PIN; "
+                "from harnessspec.orchestrator import design, fixture_task; "
+                "from harnessspec.parent import reference_parent; "
+                "r = design(fixture_task(), reference_parent(), 'A', seed=1); "
+                "print(load_pin()['name'], r['model'], r['spec']['model']['tier'])")
+        env = dict(os.environ, PYTHONPATH=str(ROOT / "src"),
+                   HARNESSSPEC_MODEL_PIN=str(ROOT / "pilot" / "model_30b.json"))
+        out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True,
+                             text=True, check=True).stdout.split()
+        self.assertEqual(out, ["qwen3-coder:30b", "qwen3-coder:30b", "24-30B"])
+
+    def test_default_pin_is_unchanged(self):
+        self.assertEqual(load_pin()["name"], "qwen2.5-coder:7b")
+        result = design(fixture_task(), reference_parent(), "A", seed=1, client=None)
+        self.assertEqual(result["spec"]["model"]["tier"], "7-14B")
+
+    def test_30b_pin_digest_maps_from_the_manifest_hash(self):
+        from harnessspec.llm import EQUIVALENT_DIGESTS
+
+        pin = load_pin(ROOT / "pilot" / "model_30b.json")
+        self.assertIn(pin["digest"], EQUIVALENT_DIGESTS.values())
+        self.assertEqual(validate(valid_spec() | {"model": {"tier": pin["tier"], "name": pin["name"],
+                                                            "digest": pin["digest"]}},
+                                  reference_parent()), [])

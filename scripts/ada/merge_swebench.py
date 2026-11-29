@@ -1,6 +1,6 @@
 """Merge per-instance SWE-bench row files into pilot/swebench_results.json.
 
-    python scripts/ada/merge_swebench.py [v1|v2]
+    python scripts/ada/merge_swebench.py [v1|v2|30b]
 Rejects duplicate (benchmark, task, designer, seed) identities and invalid rows.
 """
 
@@ -14,7 +14,8 @@ from harnessspec.results import read_results, write_json  # noqa: E402
 
 variant = sys.argv[1] if len(sys.argv) > 1 else "v1"
 folder, target = {"v1": ("swebench", "swebench_results.json"),
-                  "v2": ("swebench_v2", "swebench_results_v2.json")}[variant]
+                  "v2": ("swebench_v2", "swebench_results_v2.json"),
+                  "30b": ("swebench_30b", "swebench_results_30b.json")}[variant]
 parts = sorted((ROOT / "pilot" / folder).glob("*.json"))
 rows = read_results(parts)
 write_json(ROOT / "pilot" / target, rows)

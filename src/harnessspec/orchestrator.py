@@ -326,6 +326,7 @@ def design(task: dict, card: CapabilityCard, designer: str, seed: int, client=No
     if designer == "A":
         spec = fixed_generic_harness(task["task_id"], card, task["statement"])
         spec["model"]["name"] = model_name
+        spec["model"]["tier"] = pin.get("tier", spec["model"]["tier"])
         errors = validate(spec, card)
         result.update(spec=spec, design_tokens=0, rounds=0, first_pass_valid=not errors,
                       valid=not errors, first_pass_errors=_codes(errors),
