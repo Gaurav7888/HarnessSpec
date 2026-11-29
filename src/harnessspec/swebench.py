@@ -29,9 +29,11 @@ from harnessspec.results import result_key, validate_result, write_json
 from harnessspec.runtime import SystemClock
 from harnessspec.subagent import run_subagent
 
-MAX_STEPS = 30
-MAX_TOKENS = 8000
-MAX_SECONDS = 900
+# The parent card's budgets. Every recorded run used 30 / 8000 / 900; the 35B
+# "fixed harness" run raises them through these variables (scripts/ada/swebench_35b.sbatch).
+MAX_STEPS = int(os.environ.get("HARNESSSPEC_MAX_STEPS", 30))
+MAX_TOKENS = int(os.environ.get("HARNESSSPEC_MAX_TOKENS", 8000))
+MAX_SECONDS = int(os.environ.get("HARNESSSPEC_MAX_SECONDS", 900))
 FINAL_TEST_TIMEOUT = 600.0
 
 

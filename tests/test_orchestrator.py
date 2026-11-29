@@ -333,3 +333,54 @@ class PinOverrideTests(unittest.TestCase):
         self.assertNotIn("think", bodies[0])
         self.assertIs(bodies[1]["think"], False)
         self.assertEqual(bodies[1]["options"]["temperature"], 0.2)
+
+
+class FixedHarnessSwitchTests(unittest.TestCase):
+    """The 35B run's opt-in switches; defaults reproduce every recorded run."""
+
+    def _run(self, env_extra, code):
+        import os
+        import subprocess
+        import sys
+
+        env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), **env_extra)
+        return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True,
+                              text=True, check=True).stdout.strip()
+
+    CODE = (
+        "import tempfile, pathlib\n"
+        "from harnessspec.runtime import Session, Action\n"
+        "from harnessspec.designers import fixed_generic_harness\n"
+        "from harnessspec.swebench import swebench_card\n"
+        "root = pathlib.Path(tempfile.mkdtemp())\n"
+        "(root / 'big.py').write_text(''.join(f'x{i}\\n' for i in range(1, 501)))\n"
+        "card = swebench_card()\n"
+        "s = Session(fixed_generic_harness('t', card, 'fix'), card, root)\n"
+        "o = s.step(Action('tool', 1, 0, 'read_file', 'read', 'big.py', line_range=(3, 203)))\n"
+        "out = (getattr(o, 'output', '') or '').splitlines()\n"
+        "print(card.max_steps, o.code, out[0] if out else '', out[-1] if out else '')\n"
+    )
+
+    def test_defaults_refuse_a_201_line_range(self):
+        self.assertEqual(self._run({}, self.CODE).split()[:2], ["30", "tool.line_range"])
+
+    def test_clamp_serves_200_lines_and_budgets_come_from_the_environment(self):
+        out = self._run({"HARNESSSPEC_CLAMP_RANGES": "1", "HARNESSSPEC_MAX_STEPS": "60"}, self.CODE)
+        self.assertTrue(out.startswith("60 None File has 500 lines. Showing lines 3-202"), out)
+        self.assertTrue(out.endswith("202: x202"), out)
+
+
+class HistoryWindowTests(unittest.TestCase):
+    def test_window_keeps_the_task_and_recent_pairs(self):
+        from harnessspec.subagent import windowed
+
+        msgs = [{"role": "system", "content": "S"}, {"role": "user", "content": "TASK"}]
+        for i in range(10):
+            msgs += [{"role": "assistant", "content": f"a{i}" * 50}, {"role": "user", "content": f"o{i}" * 50}]
+        self.assertIs(windowed(msgs, 0), msgs)
+        out = windowed(msgs, 700)
+        self.assertEqual([m["content"] for m in out[:2]], ["S", "TASK"])
+        self.assertIn("earlier steps omitted", out[2]["content"])
+        self.assertEqual(out[-1]["content"], "o9" * 50)
+        self.assertEqual(out[3]["role"], "assistant")
+        self.assertLessEqual(sum(len(m["content"]) for m in out) - len(out[2]["content"]), 700)

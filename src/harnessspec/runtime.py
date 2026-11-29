@@ -5,6 +5,7 @@ budget decision does not depend on machine speed. A wall clock is available
 for a later live run.
 """
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -294,7 +295,8 @@ def _apply_tool(action: Action, allow: dict, workspace: Path) -> tuple[str, str]
         first, last = action.line_range
         if (action.tool != "read_file" or permission != "read" or not target.is_file()
                 or type(first) is not int or type(last) is not int
-                or not 1 <= first <= last or last - first >= 200):
+                or not 1 <= first <= last
+                or (last - first >= MAX_RANGE_LINES and not CLAMP_LINE_RANGES)):
             return ("tool.line_range", "line ranges require a file read of at most 200 lines")
     if permission == "write":
         if action.write_content is None:
@@ -302,6 +304,15 @@ def _apply_tool(action: Action, allow: dict, workspace: Path) -> tuple[str, str]
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(action.write_content, encoding="utf-8")
     return None
+
+
+# A read_file range spans at most MAX_RANGE_LINES lines. By default a longer range is
+# refused (tool.line_range), as in every recorded run. HARNESSSPEC_CLAMP_RANGES=1 serves
+# its first MAX_RANGE_LINES lines instead and says so: the 35B model asked for an
+# inclusive 201-line range (3900-4100) eighteen times in one attempt, and the refusal
+# never told it why (job 107377).
+MAX_RANGE_LINES = 200
+CLAMP_LINE_RANGES = os.environ.get("HARNESSSPEC_CLAMP_RANGES") == "1"
 
 
 def _tool_output(action: Action, workspace: Path) -> str:
@@ -326,8 +337,13 @@ def _tool_output(action: Action, workspace: Path) -> str:
     if action.line_range is not None:
         first, last = action.line_range
         lines = text.splitlines()
+        header = f"File has {len(lines)} lines."
+        if last - first >= MAX_RANGE_LINES:
+            last = first + MAX_RANGE_LINES - 1
+            header += (f" Showing lines {first}-{last}: a range covers at most "
+                       f"{MAX_RANGE_LINES} lines, counting both ends.")
         numbered = [f"{index}: {line}" for index, line in enumerate(lines[first - 1:last], first)]
-        text = "\n".join([f"File has {len(lines)} lines.", *numbered])
+        text = "\n".join([header, *numbered])
     if len(text) > 12000:
         return text[:12000] + "\n... truncated"
     return text

@@ -10,6 +10,7 @@ the server's prompt count includes a wrapper the harness cap was not sized for.
 from __future__ import annotations
 
 import json
+import os
 import time
 
 from harnessspec.hooks import run_hook
@@ -179,6 +180,32 @@ def workspace_passes(workspace) -> bool:
     return outcome.passed
 
 
+# Off by default (every recorded run sent the whole history). When the history outgrows
+# num_ctx, Ollama drops the oldest messages, which starts with the task statement in
+# the opening prompt. HARNESSSPEC_HISTORY_CHARS keeps the system message and the
+# opening prompt, plus the most recent turns that fit in that many characters.
+HISTORY_CHARS = int(os.environ.get("HARNESSSPEC_HISTORY_CHARS") or 0)
+
+
+def windowed(messages: list[dict], limit: int | None = None) -> list[dict]:
+    limit = HISTORY_CHARS if limit is None else limit
+    if limit <= 0 or sum(len(m["content"]) for m in messages) <= limit:
+        return messages
+    head, turns = messages[:2], messages[2:]
+    room = limit - sum(len(m["content"]) for m in head)
+    kept: list[dict] = []
+    # Whole (assistant, user) pairs from the end, so the window never opens on a reply.
+    for start in range(len(turns) - 2, -1, -2):
+        pair = turns[start:start + 2]
+        size = sum(len(m["content"]) for m in pair)
+        if size > room and kept:
+            break
+        kept = pair + kept
+        room -= size
+    note = {"role": "user", "content": f"[{(len(turns) - len(kept)) // 2} earlier steps omitted to fit the context window]"}
+    return head + [note] + kept
+
+
 def run_subagent(
     spec: dict,
     parent: CapabilityCard,
@@ -200,7 +227,7 @@ def run_subagent(
     log = []
     started = time.monotonic()
     while session.ready_for_call():
-        reply: Reply = client.chat(messages, seed=seed, json_mode=True)
+        reply: Reply = client.chat(windowed(messages), seed=seed, json_mode=True)
         seconds = 0.0 if wall_clock else reply.seconds
         charged = reply.tokens
         budget_tokens = getattr(client, "budget_tokens", None)

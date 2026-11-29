@@ -33,7 +33,7 @@
 # after the time-limit signal skips finished instances.
 
 set -euo pipefail
-cd ~/code/HarnessSpec
+cd "${SLURM_SUBMIT_DIR:-$HOME/code/HarnessSpec}"
 PY=~/venvs/ai-cu121/bin/python
 export PYTHONUNBUFFERED=1 PYTHONPATH=src HARNESSSPEC_MODEL_PIN=pilot/model_35b.json
 # Ollama 0.32 serves qwen35moe one request at a time ("does not currently support
@@ -46,10 +46,18 @@ PYBIN=$HOME/opt/pybin
 mkdir -p "$PYBIN"
 for v in 3.6 3.7 3.9 3.10 3.11; do ln -sfn "$ENVS/py${v/./}/bin/python$v" "$PYBIN/python$v"; done
 export PATH=$PYBIN:$PATH
-WORK=/ssd_scratch/$USER/swebench35b
+WORK=/ssd_scratch/$USER/swebench35b${FIXED:+-fixed}
 mkdir -p "$WORK"
 export PIP_CACHE_DIR=/ssd_scratch/$USER/pip-cache PIP_DISABLE_PIP_VERSION_CHECK=1
-RUN=~/runs/hs-35b; OUT=pilot/swebench_35b
+RUN=~/runs/hs-35b; OUT=pilot/swebench_35b; MERGE=35b
+# FIXED=1: the "fixed harness" arm. A too-long read range is clamped to 200 lines
+# instead of refused, the history keeps the task statement once it outgrows the
+# 16k context, and the card allows 60 steps, 16,000 generated tokens and 3,600 s.
+if [ "${FIXED:-0}" = 1 ]; then
+  export HARNESSSPEC_CLAMP_RANGES=1 HARNESSSPEC_HISTORY_CHARS=40000 \
+         HARNESSSPEC_MAX_STEPS=60 HARNESSSPEC_MAX_TOKENS=16000 HARNESSSPEC_MAX_SECONDS=3600
+  RUN=~/runs/hs-35b-fixed; OUT=pilot/swebench_35b_fixed; MERGE=35b_fixed
+fi
 mkdir -p "$RUN" "$OUT"
 
 echo "job=$SLURM_JOB_ID restart=${SLURM_RESTART_COUNT:-0} node=$(hostname) start=$(date -Is) commit=$(git rev-parse --short HEAD)"
@@ -89,5 +97,5 @@ PIDS=()
 for ((k = 0; k < WORKERS; k++)); do worker "$k" & PIDS+=($!); done
 trap 'echo "USR1: requeue"; kill "${PIDS[@]}" 2>/dev/null || true; wait; scontrol requeue $SLURM_JOB_ID' USR1
 wait "${PIDS[@]}"
-$PY scripts/ada/merge_swebench.py 35b
+$PY scripts/ada/merge_swebench.py "$MERGE"
 echo "end=$(date -Is)"
