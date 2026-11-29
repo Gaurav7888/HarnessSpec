@@ -8,12 +8,14 @@
   "quantization": "Q4_K_M",
   "options": {
     "num_ctx": 16384,
-    "temperature": 0.2
+    "temperature": 0.2,
+    "num_batch": 128
   },
   "think": false,
   "seed_policy": "pass the run's seed as options.seed on every call",
   "used_by": [
     "swebench_35b supplementary run only (HARNESSSPEC_MODEL_PIN=pilot/model_35b.json)"
   ],
-  "tier_note": "35.5B total parameters is above the proposal's 24-30B band; it is the nearest tier, and only about 3B are active per token"
+  "tier_note": "35.5B total parameters is above the proposal's 24-30B band; it is the nearest tier, and only about 3B are active per token",
+  "num_batch_note": "Ollama 0.32.15 aborts in cuBLAS (\"an internal operation failed\") on 2080 Tis when this model processes a long prompt in its default batch; 128 avoids it (probe job 107375: default and draft_num_predict 0 fail; num_batch 128 and flash attention off pass)"
 }
