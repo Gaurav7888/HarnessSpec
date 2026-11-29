@@ -6,7 +6,7 @@
 #SBATCH --gres=gpu:4
 #SBATCH -c 40
 #SBATCH --mem=110G
-#SBATCH --time=08:00:00
+#SBATCH --time=12:00:00
 #SBATCH --signal=B:USR1@300
 #SBATCH --requeue
 #SBATCH --open-mode=append
@@ -19,8 +19,12 @@
 #
 # One Ollama server spans the four 2080 Tis (22.6 GB of weights plus four 16k
 # contexts) and serves four workers at once; worker k takes instances k, k+4, k+8.
-# The model must already be on this node's /ssd_scratch (pull_model.sbatch), so
-# watch_2080ti.sh pins both jobs to one node.
+# If the model is not on this node's /ssd_scratch yet, the job downloads it first
+# (22.6 GB, ~3 h, GPUs idle meanwhile; hence the 12 h limit). Freed 2080 Ti nodes
+# are taken within minutes, so queueing this job directly holds a place in line,
+# where watch_2080ti.sh (a CPU-only download, then this job, on one fully idle node)
+# can wait for a moment that never comes. A requeue lands on the same node only by
+# chance; on another node it downloads again.
 #
 # The job opens with the smoke test (digest, CUDA, all layers on GPU, fixture A and
 # D) and stops within minutes if any check fails. Rows are resumable, so a requeue
@@ -46,10 +50,8 @@ echo "job=$SLURM_JOB_ID restart=${SLURM_RESTART_COUNT:-0} node=$(hostname) start
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
 source scripts/ada/ollama_job.sh
 start_ollama "$RUN/ollama-$SLURM_JOB_ID.log"
-if ! "$OLLAMA_BIN" list | awk '{print $1}' | grep -qx qwen3.6:35b-a3b; then
-  echo "qwen3.6:35b-a3b is not on this node's /ssd_scratch; run pull_model.sbatch here first" >&2
-  exit 1
-fi
+ensure_model qwen3.6:35b-a3b
+echo "model ready $(date -Is)"
 
 # Smoke: digest, then fixture A and D end to end (also warms the model).
 $PY scripts/ada/smoke_ollama.py --host "$OLLAMA_HOST_URL" --out "$RUN/smoke-$SLURM_JOB_ID"

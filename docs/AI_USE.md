@@ -246,6 +246,7 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
 - Task: test whether the 0/10 is mostly down to model size by rerunning the v2 configuration (A and D, seed 1, repository summary) on all ten instances with `qwen3.6:35b-a3b` in place of the pinned 7B.
   - `HARNESSSPEC_MODEL_PIN` points one run at `pilot/model_35b.json`. `pilot/model.json` and every recorded result are unchanged, and A's spec now records the pin's tier (identical for the 7B pin).
   - Ada: `watch_2080ti.sh` waits for a fully idle 2080 Ti node. It then submits a CPU-only download into that node's `/ssd_scratch` (`pull_model.sbatch`) and the 4-GPU run after it on the same node (`swebench_35b.sbatch`).
+  - Freed 2080 Ti nodes were taken within minutes, so the run was queued directly as one 4-GPU job instead. It downloads the model into `/ssd_scratch` itself (the GPUs sit idle for about 3 hours), which holds a place in line.
   - The run starts with the smoke test and stops if the digest, CUDA or full GPU placement check fails.
   - Four workers share one Ollama server (`OLLAMA_NUM_PARALLEL=4`), so batched decoding may not repeat the same output on a rerun with the same seed.
 - Results will go in `pilot/swebench_35b/` and `pilot/swebench_results_35b.json`.
