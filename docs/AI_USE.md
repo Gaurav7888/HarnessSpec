@@ -228,3 +228,14 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
   - **v2 (labelled extension):** the registered repository summary as an optional design input (`--repo-summary`). Without it, prompts are byte-identical.
 - Check: 135 tests pass. A CPU-only setup check confirmed that every instance installs and that its fail-to-pass tests are collected and fail at the base commit. A fixture smoke test on the GPU resolved A and D. All 40 rows validate with `read_results`.
 - Model invoked: `qwen2.5-coder:7b` at the pinned digest, temperature 0.2, `num_ctx` 16384, seed 1. v1 and v2 each ran A and D on ten instances. Results are in `docs/SWEBENCH.md`.
+
+## 2026-11-29 (SWE-bench positive control)
+
+- Tool: Claude Code (Claude Opus 5.5), for Affan.
+- Task: check that the SWE-bench evaluation path can register a fix, given that A and D resolved 0/10.
+  - `scripts/ada/positive_control.py` scores each instance with the runner's own `run_with_test_patch`: at the base commit, and with SWE-bench Verified's gold patch applied. The gold patches are stored apart in `pilot/swebench_gold_patches.json` and were never shown to a designer or subagent.
+  - Wording: v1 is now called the primary comparison, not the registered one, because the proposal's repository summary is absent from v1 and restored only in v2.
+- Result (Ada CPU array 106802, `pilot/swebench_control/`):
+  - Nine instances fail at the base commit and pass with the gold patch.
+  - pylint-4551 still fails two of its own FAIL_TO_PASS tests with the gold patch. Its install follows SWE-bench 2.1.0's spec but resolves today's dependency versions, so its evaluation is reported as unvalidated.
+- No model was invoked.

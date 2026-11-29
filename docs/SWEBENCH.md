@@ -2,8 +2,9 @@
 
 Ten SWE-bench Verified instances (`pilot/swebench_instances.json`) were run on the IIIT Ada cluster on 2026-11-27 with the pinned model on one RTX 2080 Ti per instance.
 
-- **v1** is the registered comparison: `pilot/swebench_results.json`, with traces in `pilot/swebench/`.
-- **v2** is a labelled extension: the same runs with the repository summary the proposal names as a design input. It is in `pilot/swebench_results_v2.json` and `pilot/swebench_v2/`.
+- **v1** is the primary comparison from the team plan: `pilot/swebench_results.json`, with traces in `pilot/swebench/`. It omits the repository summary that the proposal specifies as a design input.
+- **v2** restores that summary and is otherwise identical. It is in `pilot/swebench_results_v2.json` and `pilot/swebench_v2/`.
+- **Positive control:** `pilot/swebench_control/`, with no model involved.
 
 Every row validates against `pilot/result.schema.json`.
 
@@ -12,7 +13,7 @@ Every row validates against `pilot/result.schema.json`.
 | Seed 1, 10 instances | Resolved | Design tokens | Subagent tokens | Total tokens | Tool denials | Silent handoffs | Hook failures |
 |---|---|---:|---:|---:|---:|---:|---:|
 | A | 0/10 | 0 | 2,124,595 | 2,124,595 | 58 | 3 | 0 |
-| D, v1 (registered) | 0/10 | 21,312 | 996,820 | 1,018,132 | 209 | 0 | 1 |
+| D, v1 (primary) | 0/10 | 21,312 | 996,820 | 1,018,132 | 209 | 0 | 1 |
 | D, v2 (+ repository summary) | 0/10 | 28,652 | 1,333,946 | 1,362,598 | 32 | 0 | 4 |
 
 A in v2 matches v1 to within sampling (2,124,100 subagent tokens). A makes no design call, so the summary cannot reach it.
@@ -20,6 +21,18 @@ A in v2 matches v1 to within sampling (2,124,100 subagent tokens). A makes no de
 **H1 in v1.** Neither designer resolves an instance, so D does not trail A by more than 5 points and is non-inferior on resolution. D uses 1,018,132 tokens against A's 2,124,595, including its 21,312 design tokens.
 
 **Read with care.** Both rates are 0, so the non-inferiority is uninformative about quality. D's lower token count comes from failing early, not from solving more cheaply. The failure analysis below explains how.
+
+## Positive control: can the evaluation say "resolved"?
+
+For each instance, `scripts/ada/positive_control.py` installs the environment as the runner does. It then scores the instance with the runner's own resolution check (`run_with_test_patch`) twice: at the base commit, and with SWE-bench Verified's gold patch applied (`pilot/swebench_gold_patches.json`, never shown to a designer). Results are in `pilot/swebench_control/`.
+
+| | Base commit resolved | Gold patch resolved |
+|---|---|---|
+| 9 instances | no (correct) | yes (correct) |
+| pylint-dev__pylint-4551 | no | **no**: two of its own FAIL_TO_PASS tests (`test_dot_files[packages_No_Name.dot]`, `test_dot_files[classes_No_Name.dot]`) still fail |
+
+- **Nine instances:** the evaluation path can register a correct fix, so A's and D's zeros there reflect the subagents.
+- **pylint:** our pip install follows SWE-bench 2.1.0's spec for pylint 2.9 (its `requirements_test.txt`, then `pip install -e .`), but it resolves today's dependency versions, not SWE-bench's frozen image. pylint's row cannot show a resolution, so its evaluation is unvalidated.
 
 ## Per instance
 
@@ -88,6 +101,7 @@ All of these changes are disclosed in `docs/AI_USE.md`. None was tuned on v1 or 
 ## Limits
 
 - **Scale:** one seed and ten instances, against roughly 60 instances and three seeds in the registered plan.
+- **pylint:** its evaluation is unvalidated (see the positive control), so nine instances carry the result.
 - **Evaluation:** resolution uses FAIL_TO_PASS only, with no PASS_TO_PASS check.
 - **Server version:** the server differs from the pin; the weights and the request options are the same.
 - **Matplotlib build:** its tests ran with a newer FreeType than it expects, which matters only for image-comparison tests.
