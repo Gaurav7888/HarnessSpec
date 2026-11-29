@@ -303,21 +303,33 @@ class PinOverrideTests(unittest.TestCase):
                 "r = design(fixture_task(), reference_parent(), 'A', seed=1); "
                 "print(load_pin()['name'], r['model'], r['spec']['model']['tier'])")
         env = dict(os.environ, PYTHONPATH=str(ROOT / "src"),
-                   HARNESSSPEC_MODEL_PIN=str(ROOT / "pilot" / "model_30b.json"))
+                   HARNESSSPEC_MODEL_PIN=str(ROOT / "pilot" / "model_35b.json"))
         out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True,
                              text=True, check=True).stdout.split()
-        self.assertEqual(out, ["qwen3-coder:30b", "qwen3-coder:30b", "24-30B"])
+        self.assertEqual(out, ["qwen3.6:35b-a3b", "qwen3.6:35b-a3b", "24-30B"])
 
     def test_default_pin_is_unchanged(self):
         self.assertEqual(load_pin()["name"], "qwen2.5-coder:7b")
         result = design(fixture_task(), reference_parent(), "A", seed=1, client=None)
         self.assertEqual(result["spec"]["model"]["tier"], "7-14B")
 
-    def test_30b_pin_digest_maps_from_the_manifest_hash(self):
+    def test_35b_pin_digest_maps_from_the_manifest_hash(self):
         from harnessspec.llm import EQUIVALENT_DIGESTS
 
-        pin = load_pin(ROOT / "pilot" / "model_30b.json")
+        pin = load_pin(ROOT / "pilot" / "model_35b.json")
         self.assertIn(pin["digest"], EQUIVALENT_DIGESTS.values())
         self.assertEqual(validate(valid_spec() | {"model": {"tier": pin["tier"], "name": pin["name"],
                                                             "digest": pin["digest"]}},
                                   reference_parent()), [])
+
+    def test_think_is_sent_only_when_the_pin_sets_it(self):
+        from harnessspec.llm import OllamaClient
+
+        bodies = []
+        for pin in (load_pin(), load_pin(ROOT / "pilot" / "model_35b.json")):
+            client = OllamaClient(pin, check_digest=False)
+            client._post = lambda path, body=None: bodies.append(body) or {"message": {"content": "{}"}}
+            client.chat([{"role": "user", "content": "hi"}], seed=1)
+        self.assertNotIn("think", bodies[0])
+        self.assertIs(bodies[1]["think"], False)
+        self.assertEqual(bodies[1]["options"]["temperature"], 0.2)

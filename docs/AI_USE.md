@@ -243,9 +243,9 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
 ## 2026-11-29 (SWE-bench model-scale run, supplementary)
 
 - Tool: Claude Code (Claude Opus 5.5), for Affan.
-- Task: test whether the 0/10 is mostly down to model size by rerunning the v2 configuration (A and D, seed 1, repository summary) on all ten instances with `qwen3-coder:30b` in place of the pinned 7B.
-  - `HARNESSSPEC_MODEL_PIN` points one run at `pilot/model_30b.json`. `pilot/model.json` and every recorded result are unchanged, and A's spec now records the pin's tier (identical for the 7B pin).
-  - Ada: `watch_2080ti.sh` waits for a fully idle 2080 Ti node. It then submits a CPU-only download into that node's `/ssd_scratch` (`pull_model.sbatch`) and the 4-GPU run after it on the same node (`swebench_30b.sbatch`).
+- Task: test whether the 0/10 is mostly down to model size by rerunning the v2 configuration (A and D, seed 1, repository summary) on all ten instances with `qwen3.6:35b-a3b` in place of the pinned 7B.
+  - `HARNESSSPEC_MODEL_PIN` points one run at `pilot/model_35b.json`. `pilot/model.json` and every recorded result are unchanged, and A's spec now records the pin's tier (identical for the 7B pin).
+  - Ada: `watch_2080ti.sh` waits for a fully idle 2080 Ti node. It then submits a CPU-only download into that node's `/ssd_scratch` (`pull_model.sbatch`) and the 4-GPU run after it on the same node (`swebench_35b.sbatch`).
   - The run starts with the smoke test and stops if the digest, CUDA or full GPU placement check fails.
   - Four workers share one Ollama server (`OLLAMA_NUM_PARALLEL=4`), so batched decoding may not repeat the same output on a rerun with the same seed.
-- Results will go in `pilot/swebench_30b/` and `pilot/swebench_results_30b.json`.
+- Results will go in `pilot/swebench_35b/` and `pilot/swebench_results_35b.json`.

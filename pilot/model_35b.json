@@ -1,0 +1,19 @@
+{
+  "name": "qwen3.6:35b-a3b",
+  "digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+  "tier": "24-30B",
+  "runtime": "ollama",
+  "ollama_version": "0.32.15",
+  "parameter_size": "35.5B (mixture of experts, about 3B active per token)",
+  "quantization": "Q4_K_M",
+  "options": {
+    "num_ctx": 16384,
+    "temperature": 0.2
+  },
+  "think": false,
+  "seed_policy": "pass the run's seed as options.seed on every call",
+  "used_by": [
+    "swebench_35b supplementary run only (HARNESSSPEC_MODEL_PIN=pilot/model_35b.json)"
+  ],
+  "tier_note": "35.5B total parameters is above the proposal's 24-30B band; it is the nearest tier, and only about 3B are active per token"
+}
