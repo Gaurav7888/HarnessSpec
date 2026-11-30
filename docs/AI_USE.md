@@ -228,3 +228,34 @@ All 57 grades remain pending. The collector rejected the blank forms. The return
 - Tool: Cursor, Grok 4.7, for Gaurav.
 - Task: the H1 paragraph in `docs/sections/h1.md`, the pipeline figure in `docs/figures/pipeline.tex`, and the 19 blinded SWE-QA grades in `sweqa_grading_Gaurav.xlsx`. The sheet is not committed. Scores were assigned from each candidate answer against the reference answer and cited files on the sheet. Prior exposure recorded on the sheet: project member, graded without the condition label.
 - Check: the five scores on each row are integers from 0 to 10. Total and Band stay formulas, `2*SUM` and the 70/50 bands. No SWE-bench model was called. PR #1 was merged as `8313e72`.
+
+## 2026-11-26/27 (SWE-bench on Ada)
+
+- Tool: Claude Code (Claude Opus 5.5), for Affan. The runner is Gaurav's (`pilot/run_swebench.py`, `src/harnessspec/swebench.py`); this session fixed it and ran it.
+- Environment:
+  - **Ollama:** 0.32.15, the conda-forge CUDA 12.9 build, on one RTX 2080 Ti per instance. The pinned 0.40.14's CUDA 13 libraries need a newer driver than Ada's 580, and GitHub release downloads do not reach Ada.
+  - **Digest:** Ollama 0.32 reports the manifest SHA-256 (`4aaba1ee…`). Its config layer is the pinned `dae161e2…`, and the manifests are byte-identical on the pinning Mac and on Ada. `llm.py` accepts exactly that equivalent.
+  - **Python:** conda-forge Pythons 3.6–3.11, in `~/.conda/envs` on Ada.
+- Changes made after looking at output, in order. None was tuned on v1 or v2 results.
+  - **v0 (discarded, kept in `pilot/swebench_v0/`):** the shared subagent prompt showed the fixture's `src/app.py` in every example. D repeated an invalid action 30 times; A returned prose without editing.
+    - **Prompt change:** examples now come from the spec's own grants, the prompt states the job, and a malformed action gets the accepted shapes back. It is still refused and still counted.
+  - **Runner fixes:**
+    - SWE-bench Verified `test_patch` applied only while tests run, hidden from the subagent. Without it, FAIL_TO_PASS tests were "not found" or the old version.
+    - SWE-bench 2.1.0 pre-installs: astropy setuptools pin; flask and pylint requirements files; scikit-learn pip 21.3.1, pytest and `cython<3`.
+    - `git clean -fd` between designers, and a re-clone when a partial checkout cannot check out.
+    - Setup failures and model timeouts write no row.
+    - Each reply capped at the 8,000-token budget. The largest recorded reply is 2,001 tokens.
+  - **v2 (labelled extension):** the registered repository summary as an optional design input (`--repo-summary`). Without it, prompts are byte-identical.
+- Check: 135 tests pass. A CPU-only setup check confirmed that every instance installs and that its fail-to-pass tests are collected and fail at the base commit. A fixture smoke test on the GPU resolved A and D. All 40 rows validate with `read_results`.
+- Model invoked: `qwen2.5-coder:7b` at the pinned digest, temperature 0.2, `num_ctx` 16384, seed 1. v1 and v2 each ran A and D on ten instances. Results are in `docs/SWEBENCH.md`.
+
+## 2026-11-29 (SWE-bench positive control)
+
+- Tool: Claude Code (Claude Opus 5.5), for Affan.
+- Task: check that the SWE-bench evaluation path can register a fix, given that A and D resolved 0/10.
+  - `scripts/ada/positive_control.py` scores each instance with the runner's own `run_with_test_patch`: at the base commit, and with SWE-bench Verified's gold patch applied. The gold patches are stored apart in `pilot/swebench_gold_patches.json` and were never shown to a designer or subagent.
+  - Wording: v1 is now called the primary comparison, not the registered one, because the proposal's repository summary is absent from v1 and restored only in v2.
+- Result (Ada CPU array 106802, `pilot/swebench_control/`):
+  - Nine instances fail at the base commit and pass with the gold patch.
+  - pylint-4551 still fails two of its own FAIL_TO_PASS tests with the gold patch. Its install follows SWE-bench 2.1.0's spec but resolves today's dependency versions, so its evaluation is reported as unvalidated.
+- No model was invoked.

@@ -1,0 +1,12 @@
+{
+  "instance_id": "pallets__flask-5014",
+  "setup_s": 182.7,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": true,
+  "gold_tail": [
+    ".                                                                        [100%]",
+    "1 passed in 0.08s"
+  ],
+  "control_ok": true
+}

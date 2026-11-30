@@ -1,0 +1,14 @@
+{
+  "instance_id": "matplotlib__matplotlib-13989",
+  "setup_s": 1229.9,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": true,
+  "gold_tail": [
+    "",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "1 passed, 1 warning in 0.55s",
+    "Matplotlib is not built with the correct FreeType version to run tests.  Set local_freetype=True in setup.cfg and rebuild. Expect many image comparison failures below. Expected freetype version 2.6.1. Found freetype version 2.11.1. Freetype build type is not local"
+  ],
+  "control_ok": true
+}

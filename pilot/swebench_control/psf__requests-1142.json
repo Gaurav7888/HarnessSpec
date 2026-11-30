@@ -1,0 +1,14 @@
+{
+  "instance_id": "psf__requests-1142",
+  "setup_s": 119.2,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": true,
+  "gold_tail": [
+    "    if self.status_code is 0:",
+    "",
+    "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+    "1 passed, 3 warnings in 0.05s"
+  ],
+  "control_ok": true
+}
