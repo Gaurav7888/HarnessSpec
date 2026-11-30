@@ -1,0 +1,12 @@
+{
+  "instance_id": "pytest-dev__pytest-10051",
+  "setup_s": 213.9,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": true,
+  "gold_tail": [
+    ".                                                                        [100%]",
+    "1 passed in 0.03s"
+  ],
+  "control_ok": true
+}
