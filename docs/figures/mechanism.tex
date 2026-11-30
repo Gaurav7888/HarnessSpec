@@ -12,13 +12,13 @@
   \node[box, right=of spec] (val) {Validator passes it:\\path is inside the\\granted root (lexical)};
   \node[box, right=of val] (run) {Runtime refuses every\\read: \texttt{tool.path}};
   \node[bad, above right=1mm and 4mm of run] (sb) {SWE-bench: steps spent\\on refused reads;\\209 denials, 0/10};
-  \node[bad, below right=1mm and 4mm of run] (qa) {SWE-QA: answer without\\reading sources; 15 of 16\\accepted D answers uncited};
+  \node[bad, below right=1mm and 4mm of run] (qa) {SWE-QA: answer without\\reading sources; 15 of 16\\accepted D answers lack a verified citation};
   \draw[arr] (in) -- (spec);
   \draw[arr] (spec) -- (val);
   \draw[arr] (val) -- (run);
   \draw[arr] (run.east) -- (sb.west);
   \draw[arr] (run.east) -- (qa.west);
 \end{tikzpicture}
-\caption{One mechanism behind D's failures on both benchmarks (7B, primary runs). The validator checks paths against the parent card's grants but never against the repository, so a designer that cannot see the files can authorize a slice the subagent cannot use. Giving the designer a repository summary cut SWE-bench denials from 209 to 32. With a 35B model, all 129 of D's denials were still reads of nonexistent files.}
+\caption{One mechanism behind D's failures on both benchmarks (7B, primary runs). The validator checks paths against the parent card's grants but never against the repository, so a designer that cannot see the files can authorize a slice the subagent cannot use. Giving the designer a repository summary cut SWE-bench denials from 209 to 32. In the 35B run, 77 reads failed the existing-file check and 52 fell outside the spec's path grant.}
 \label{fig:mechanism}
 \end{figure*}
