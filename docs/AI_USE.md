@@ -209,6 +209,26 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
 - Task: Gaurav's unattended SWE-bench runner for the Ada job. `pilot/run_swebench.py` clones each instance, installs the SWE-bench v2.1.0 commands, calls `design()` and `executable_spec()`, and writes resumable rows. Test hooks run the instance's `fail_to_pass` ids. No SWE-bench model call was made. None of the ten instances has been installed or had its tests run.
 - Check: `PYTHONPATH=src python3 -m unittest discover -s tests -q` (120 tests).
 
+## 27 November 2026 — repository migration and report integration
+
+Dinesh used OpenAI Codex to integrate the existing ACM report on the new official repository. The prompt requested an evidence check of the SWE-bench results, the cross-benchmark path discussion, hypothesis and limitations updates, offline verification, and a review PR. The integration starts at `1644c40` on the new main. The original checkout, remote, private grading materials and frozen tag were retained.
+
+Codex read the runner changes, AI log, result arrays and traces at `f584be4`. It checked both variants separately against the per-instance files and model-call ledgers. The SWE-bench table and path discussion cite these records. Gaurav owns the runner and final H1 prose. Affan contributed the Ada runs and runner fixes. The H3 section matches Affan's report branch. The report retains Dinesh's SWE-QA H2 and H4 analyses. No final H1 text from Gaurav or completed independent rubric was located. The 57 accepted SWE-QA answers remain pending. This integration used no new benchmark inference, human scores or energy measurements.
+
+The full integration suite passed 120 tests. The isolated SWE-bench PR revision passed 135. Offline replay reproduced the 120-attempt aggregate and the historical source-verification summary byte for byte. The ten-question manifest matched the pinned dataset, the historical audit reproduced its 48-action index, and all 54 private inventory entries and four withheld-item hashes matched. The 11 public historical entries matched at release commit `25e0944`. The active SWE-bench manifest has since been extended. Tectonic produced four ACM pages. The final log had no unresolved citations, references or overfull boxes, and the six tables were checked in the rendered PDF. [Offline verification instructions](PUBLICATION.md)
+
+## 29 November 2026 — SWE-QA grading preparation
+
+At Dinesh's request, OpenAI Codex used Affan's workbook utility from [PR #4](https://github.com/Gaurav7888/HarnessSpec/pull/4) at commit `b9f6c48` with openpyxl 3.1.5 in an isolated local environment. The utility split the original private SWE-QA v2 reviewer packet among Affan, Dinesh and Gaurav. Reopening the three workbooks confirmed 19 answers per reviewer, complete coverage of all 57 accepted answers, and zero duplicate assignments. The checks compared questions, candidate and reference text, citations, evidence and repository revisions to the packet, and verified the rubric, blank score and rationale cells, reviewer provenance fields and absence of condition labels. The packet checksum matched before and after generation.
+
+All 57 grades remain pending. The collector rejected the blank forms. The returned workbooks will retain reviewer names, dates and prior-exposure declarations separately from the collected scores. Any grades supplied by these reviewers should be reported as condition-blinded team grading. This session made no inference calls or changes to the original experimental artifacts. The workbooks and assignment manifest are held privately outside the repository.
+
+## 2026-11-30 (H1 section and SWE-QA grades)
+
+- Tool: Cursor, Grok 4.7, for Gaurav.
+- Task: the H1 paragraph in `docs/sections/h1.md`, the pipeline figure in `docs/figures/pipeline.tex`, and the 19 blinded SWE-QA grades in `sweqa_grading_Gaurav.xlsx`. The sheet is not committed. Scores were assigned from each candidate answer against the reference answer and cited files on the sheet. Prior exposure recorded on the sheet: project member, graded without the condition label.
+- Check: the five scores on each row are integers from 0 to 10. Total and Band stay formulas, `2*SUM` and the 70/50 bands. No SWE-bench model was called. PR #1 was merged as `8313e72`.
+
 ## 2026-11-26/27 (SWE-bench on Ada)
 
 - Tool: Claude Code (Claude Opus 5.5), for Affan. The runner is Gaurav's (`pilot/run_swebench.py`, `src/harnessspec/swebench.py`); this session fixed it and ran it.

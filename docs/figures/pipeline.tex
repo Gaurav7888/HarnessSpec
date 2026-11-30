@@ -1,0 +1,23 @@
+% One figure for the report. Include with \input{docs/figures/pipeline.tex}
+% Requires \usepackage{tikz} and \usetikzlibrary{arrows.meta,positioning}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt,
+              minimum height=7mm, text width=2.15cm},
+  arr/.style={-{Stealth[length=1.4mm]}, semithick}
+]
+  \node[box] (task) {Task and\\parent card};
+  \node[box, right=3mm of task] (des) {\texttt{design()}\\A, B, C, or D};
+  \node[box, right=3mm of des] (exe) {\texttt{executable\_spec}};
+  \node[box, right=3mm of exe] (run) {Runtime\\budgets, tools};
+  \node[box, right=3mm of run] (gate) {Return gate\\and tests};
+  \draw[arr] (task) -- (des);
+  \draw[arr] (des) -- (exe);
+  \draw[arr] (exe) -- (run);
+  \draw[arr] (run) -- (gate);
+\end{tikzpicture}
+\caption{One attempt. \texttt{design()} emits the harness. \texttt{executable\_spec} either returns a spec the runtime can run or rejects the attempt. The runtime then enforces the budgets and tool grants, and the return gate plus the instance tests decide the outcome.}
+\label{fig:pipeline}
+\end{figure*}

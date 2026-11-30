@@ -1,0 +1,27 @@
+% The design-and-repair loop for designer D. Requires tikz with arrows.meta, positioning.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily, node distance=6mm,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=7mm, text width=2.4cm},
+  dec/.style={draw, diamond, aspect=2.2, align=center, inner sep=0.5pt},
+  arr/.style={-{Stealth[length=1.4mm]}, semithick},
+  lab/.style={font=\tiny\sffamily, inner sep=1.5pt, align=center}
+]
+  \node[box] (des) {Designer D\\task, parent card, schema};
+  \node[box, below=of des] (val) {Validator\\typed \texttt{SpecError}s};
+  \node[dec, below=of val] (ok) {valid?};
+  \node[box, below=of ok] (exe) {Executable spec\\to the runtime};
+  \node[box, right=17mm of ok] (cmp) {Compiler: clamp\\privileges and budgets,\\fill defaults,\\reduce commands};
+  \node[box] (mod) at (cmp |- des) {Model repair\\remaining errors with\\the allowed values};
+  \draw[arr] (des) -- node[lab, left] {draft} (val);
+  \draw[arr] (val) -- (ok);
+  \draw[arr] (ok) -- node[lab, left] {yes} (exe);
+  \draw[arr] (ok) -- node[lab, above] {no} (cmp);
+  \draw[arr] (cmp.north) |- node[lab, right, pos=0.25] {fixed} (val.east);
+  \draw[arr] (cmp.east) -- ++(2.5mm,0) |- node[lab, right, pos=0.25] {goal, test\\or context\\missing} (mod.east);
+  \draw[arr] (mod) -- node[lab, above] {${\leq}3$ rounds} (des);
+\end{tikzpicture}
+\caption{Bounded repair for D. The compiler fixes what it can derive from the parent card, without a model call. It never writes a goal, an acceptance test or a context slice. Those errors return to the model with the values the card allows, for at most three rounds, and an unchanged reply ends the loop.}
+\label{fig:repair}
+\end{figure}
