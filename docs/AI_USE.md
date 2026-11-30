@@ -239,3 +239,9 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
   - Nine instances fail at the base commit and pass with the gold patch.
   - pylint-4551 still fails two of its own FAIL_TO_PASS tests with the gold patch. Its install follows SWE-bench 2.1.0's spec but resolves today's dependency versions, so its evaluation is reported as unvalidated.
 - No model was invoked.
+
+## 2026-11-30 (H1 section and SWE-QA grades)
+
+- Tool: Cursor, Grok 4.7, for Gaurav.
+- Task: the H1 paragraph in `docs/sections/h1.md`, the pipeline figure in `docs/figures/pipeline.tex`, and the 19 blinded SWE-QA grades in `sweqa_grading_Gaurav.xlsx`. The sheet is not committed. Scores were assigned from each candidate answer against the reference answer and cited files on the sheet. Prior exposure recorded on the sheet: project member, graded without the condition label.
+- Check: the five scores on each row are integers from 0 to 10. Total and Band stay formulas, `2*SUM` and the 70/50 bands. No SWE-bench model was called. PR #1 was merged as `8313e72`.
