@@ -222,3 +222,9 @@ The full integration suite passed 120 tests. The isolated SWE-bench PR revision 
 At Dinesh's request, OpenAI Codex used Affan's workbook utility from [PR #4](https://github.com/Gaurav7888/HarnessSpec/pull/4) at commit `b9f6c48` with openpyxl 3.1.5 in an isolated local environment. The utility split the original private SWE-QA v2 reviewer packet among Affan, Dinesh and Gaurav. Reopening the three workbooks confirmed 19 answers per reviewer, complete coverage of all 57 accepted answers, and zero duplicate assignments. The checks compared questions, candidate and reference text, citations, evidence and repository revisions to the packet, and verified the rubric, blank score and rationale cells, reviewer provenance fields and absence of condition labels. The packet checksum matched before and after generation.
 
 All 57 grades remain pending. The collector rejected the blank forms. The returned workbooks will retain reviewer names, dates and prior-exposure declarations separately from the collected scores. Any grades supplied by these reviewers should be reported as condition-blinded team grading. This session made no inference calls or changes to the original experimental artifacts. The workbooks and assignment manifest are held privately outside the repository.
+
+## 2026-11-30 (H1 section and SWE-QA grades)
+
+- Tool: Cursor, Grok 4.7, for Gaurav.
+- Task: the H1 paragraph in `docs/sections/h1.md`, the pipeline figure in `docs/figures/pipeline.tex`, and the 19 blinded SWE-QA grades in `sweqa_grading_Gaurav.xlsx`. The sheet is not committed. Scores were assigned from each candidate answer against the reference answer and cited files on the sheet. Prior exposure recorded on the sheet: project member, graded without the condition label.
+- Check: the five scores on each row are integers from 0 to 10. Total and Band stay formulas, `2*SUM` and the 70/50 bands. No SWE-bench model was called. PR #1 was merged as `8313e72`.
