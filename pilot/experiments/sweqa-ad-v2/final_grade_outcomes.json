@@ -1,0 +1,92 @@
+{
+  "accepted_answer_bands_by_designer": {
+    "A": {
+      "fail": 13,
+      "partial": 6,
+      "pass": 0
+    },
+    "B": {
+      "fail": 6,
+      "partial": 7,
+      "pass": 0
+    },
+    "C": {
+      "fail": 5,
+      "partial": 4,
+      "pass": 0
+    },
+    "D": {
+      "fail": 13,
+      "partial": 2,
+      "pass": 1
+    }
+  },
+  "accuracy_all_attempts_paired_difference_pp": {
+    "B_minus_A": {
+      "bootstrap_seed": 20261124,
+      "ci95": [
+        0,
+        0
+      ],
+      "difference": 0,
+      "matched_observations": 30,
+      "matched_tasks": 10,
+      "resamples": 10000
+    },
+    "C_minus_A": {
+      "bootstrap_seed": 20261124,
+      "ci95": [
+        0,
+        0
+      ],
+      "difference": 0,
+      "matched_observations": 30,
+      "matched_tasks": 10,
+      "resamples": 10000
+    },
+    "C_minus_B": {
+      "bootstrap_seed": 20261124,
+      "ci95": [
+        0,
+        0
+      ],
+      "difference": 0,
+      "matched_observations": 30,
+      "matched_tasks": 10,
+      "resamples": 10000
+    },
+    "D_minus_A": {
+      "bootstrap_seed": 20261124,
+      "ci95": [
+        0,
+        10.0
+      ],
+      "difference": 3.3333333333333335,
+      "matched_observations": 30,
+      "matched_tasks": 10,
+      "resamples": 10000
+    },
+    "D_minus_B": {
+      "bootstrap_seed": 20261124,
+      "ci95": [
+        0,
+        10.0
+      ],
+      "difference": 3.3333333333333335,
+      "matched_observations": 30,
+      "matched_tasks": 10,
+      "resamples": 10000
+    },
+    "D_minus_C": {
+      "bootstrap_seed": 20261124,
+      "ci95": [
+        0,
+        10.0
+      ],
+      "difference": 3.3333333333333335,
+      "matched_observations": 30,
+      "matched_tasks": 10,
+      "resamples": 10000
+    }
+  }
+}
