@@ -1,0 +1,38 @@
+[
+  {
+    "benchmark": "swebench",
+    "budget_violations": 0,
+    "design_tokens": 0,
+    "designer": "A",
+    "first_pass_valid": true,
+    "hook_failures": 0,
+    "model": "qwen3.6:35b-a3b",
+    "model_digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+    "resolved": false,
+    "rounds": 0,
+    "seed": 1,
+    "silent_handoff": true,
+    "subagent_tokens": 511847,
+    "task_id": "pylint-dev__pylint-4551",
+    "tool_denials": 6,
+    "wall_clock_s": 595.62
+  },
+  {
+    "benchmark": "swebench",
+    "budget_violations": 0,
+    "design_tokens": 2707,
+    "designer": "D",
+    "first_pass_valid": false,
+    "hook_failures": 0,
+    "model": "qwen3.6:35b-a3b",
+    "model_digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+    "resolved": false,
+    "rounds": 1,
+    "seed": 1,
+    "silent_handoff": false,
+    "subagent_tokens": 526865,
+    "task_id": "pylint-dev__pylint-4551",
+    "tool_denials": 7,
+    "wall_clock_s": 591.031
+  }
+]

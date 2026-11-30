@@ -34,6 +34,36 @@ For each instance, `scripts/ada/positive_control.py` installs the environment as
 - **Nine instances:** the evaluation path can register a correct fix, so A's and D's zeros there reflect the subagents.
 - **pylint:** our pip install follows SWE-bench 2.1.0's spec for pylint 2.9 (its `requirements_test.txt`, then `pip install -e .`), but it resolves today's dependency versions, not SWE-bench's frozen image. pylint's row cannot show a resolution, so its evaluation is unvalidated.
 
+## Supplementary: a larger model (`qwen3.6:35b-a3b`)
+
+This tests whether the zeros come from model size. The v2 configuration (A and D, seed 1, repository summary) was rerun on the ten instances with `qwen3.6:35b-a3b` (`pilot/model_35b.json`: Q4_K_M, a 35.5B mixture of experts with about 3B parameters active per token, thinking off, temperature 0.2, 16k context). It ran on four 2080 Tis of one Ada node on 2026-11-29. The primary results and `pilot/model.json` are unchanged.
+
+**Identical harness (job 107377, stopped after one instance; `pilot/swebench_35b/`).** On astropy-12907, A spent 24 of its 30 steps and D spent 8 on `tool.line_range` refusals.
+- The model kept asking for inclusive 201-line ranges, such as lines 3900-4100. The rule refuses `end - start >= 200`, and the refusal never said why.
+- The 7B hit this refusal once in about 900 steps, because it read whole files.
+- Once the history passed 16k tokens, Ollama also dropped the oldest messages, which begins with the task statement.
+
+The harness, not the model, was the binding constraint, so this arm was stopped and the following one run instead.
+
+**Fixed harness (job 107401, `FIXED=1`, `pilot/swebench_results_35b_fixed.json`).** Three opt-in switches, all off by default:
+- a too-long range is clamped to 200 lines, and the response says so;
+- the history keeps the system message and the opening prompt, plus the most recent turns within 40,000 characters;
+- the card allows 60 steps, 16,000 generated tokens and 3,600 s.
+
+| Seed 1, 10 instances | Resolved | Design tokens | Subagent tokens | Tool denials | Silent handoffs | Hook failures |
+|---|---|---:|---:|---:|---:|---:|
+| A, 7B, v2 | 0/10 | 0 | 2,124,100 | 58 | 3 | 0 |
+| D, 7B, v2 | 0/10 | 28,652 | 1,333,946 | 32 | 0 | 4 |
+| **A, 35B, fixed harness** | **1/10** (flask-5014) | 0 | 3,155,743 | 10 | 2 | 0 |
+| **D, 35B, fixed harness** | **2/10** (flask-5014, requests-1142) | 36,480 | 3,915,060 | 129 | 0 | 6 |
+
+- **The model size and the harness fixes change the result.** All three resolutions fall on instances that the positive control validates.
+- **D resolves one more instance than A.** On requests-1142, D's hook ran pytest and passed, and the return was accepted after 6 steps; A's patch did not pass. The sample is 10 instances and one seed, so this is a direction, not a significant difference.
+- **The return gate rejected one of D's correct fixes.** On flask-5014, D wrote the fix and its pytest hook passed, but the gate rejected the return ("return is missing test output required by the contract"). The instance counts as resolved because resolution is scored on the files. A strict contract can refuse correct work.
+- **Every one of D's 129 denials is `tool.path`** ("read_file requires an existing file"), and 58 of them come on one instance (scikit-learn-10297). D's designs still name files that do not exist, even with the repository summary. This is the same root cause as in the 7B runs: paths are authorized lexically, and the designer never sees the repository.
+- **Budgets and harness differ from the 7B rows**, so this is a model-plus-harness comparison, not a pure model-size comparison. The identical-harness arm has only one instance.
+- **Ollama settings that differ from the 7B runs:** `num_batch` was 128, because Ollama 0.32.15 aborts in cuBLAS on 2080 Tis at the default batch for this architecture (probe job 107375). Ollama serves this architecture one request at a time, so one worker ran.
+
 ## Per instance
 
 | Instance | A tokens | A denials | D v1 tokens (design + subagent) | D v1 denials | D v2 tokens | D v2 denials |
