@@ -2,6 +2,8 @@
 
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 \settopmatter{printacmref=false,printfolios=true}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \setlength{\emergencystretch}{1em}
@@ -19,20 +21,24 @@
 
 \begin{document}
 \begin{abstract}
-HarnessSpec represents an orchestrator's delegation policy as a typed
-specification that a deterministic validator can check before a subagent runs.
-The protocol bounds repair, tool privileges, and execution, and checks evidence
-at the return gate. On a code fixture, both tuple and full-spec designs
-failed all three first-pass checks. Bounded repair made all three full
-specifications valid. In the original ten-question SWE-QA pilot, none of
-ten accepted answers contained a verifiable repository citation.
-The corrected experiment completed 120 attempts on the same ten questions.
-D returned an accepted answer without a verified citation in 15 of 30
-attempts, compared with 5 of 30 for B and 0 of 30 for C.
-All 57 accepted answers await independent grading. On ten SWE-bench
-instances, neither A nor D resolved an issue. D used fewer tokens than A in
-the primary comparison. Giving D a repository summary reduced tool denials
-from 209 to 32 while resolution stayed at zero. No run reused a specification.
+An orchestrator that delegates repository work to a subagent chooses its
+instructions, context, tools, budget and the evidence it expects back.
+Systems such as AOrchestra emit this choice as an untyped tuple. A poor
+delegation then surfaces only after the subagent has run. HarnessSpec writes the
+delegation as a typed specification. A deterministic validator checks it
+against the parent's capability card before execution, a bounded loop repairs
+it, and a return gate checks the evidence the subagent hands back. We compared
+a fixed harness (A), a free-text brief (B), the AOrchestra tuple (C) and
+HarnessSpec (D) on a code fixture, ten SWE-QA questions (120 attempts) and ten
+SWE-bench Verified issues with a pinned 7B model. Repair made every D
+specification valid, but first-pass validity rose only on SWE-QA, from 0/30
+for C to 9/30 for D. D returned an accepted answer without a verified citation
+in 15 of 30 SWE-QA attempts, against 5 for B and 0 for C. Neither A nor D
+resolved a SWE-bench issue with the 7B model, while the gold patches resolved
+nine of ten. Both failures have one cause: the validator authorizes paths
+lexically, and the designer cannot see the repository. With a 35B model and
+two harness fixes, A resolved 1 of 10 issues and D resolved 2. The 57 accepted
+SWE-QA answers await grading, and every specification was designed afresh.
 \end{abstract}
 \maketitle
 
@@ -41,6 +47,13 @@ Delegating repository work requires a choice of task instructions, tools, contex
 budget, and evidence. When a handoff is accepted without evidence, a downstream
 orchestrator cannot readily verify its result. HarnessSpec makes these decisions
 checkable and accounts for the tokens spent designing the harness.
+
+The report makes four contributions. HarnessSpec 0.1 is an eight-field
+schema whose limits come from a parent capability card. A deterministic
+validator returns typed errors, and a bounded repair loop answers them. One
+runner executes all four designers under the same budgets and gate. An
+evaluation on three task sets traces D's failures to one mechanism.
+Figure~\ref{fig:pipeline} shows one attempt end to end.
 
 \section{Related work}
 AOrchestra represents the instruction, context, tools and model of a subagent as
@@ -64,6 +77,8 @@ sets the limits inherited by the subagent. A uses a fixed generic harness. B
 returns a free-text brief. C emits the four-field tuple. D emits HarnessSpec
 and receives bounded validation and repair.
 
+\input{figures/pipeline.tex}
+
 \section{Validator and runtime}
 The validator checks structure, path and privilege bounds, feasible budgets,
 model tier, and named verification commands. Repair is deterministic. It
@@ -74,9 +89,11 @@ not the spec, selects which tests run. It never writes a goal, an acceptance
 test or a context slice. Typed errors that remain are returned to the
 designer with the values the parent card allows, for up to three rounds. In the live loop, each
 model reply becomes one action, and \texttt{Session.step} applies budget checks,
-tool grants and the return gate. For SWE-QA, tool access is read-only and
+tool grants and the return gate (Figure~\ref{fig:repair}). For SWE-QA, tool access is read-only and
 hooks that execute repository code are denied. The gate checks evidence
 structure. External evaluation checks whether citations match the source.
+
+\input{figures/repair.tex}
 
 \section{Experimental methodology}
 The registered study proposes approximately 60 tasks per benchmark and at least
@@ -132,7 +149,7 @@ withheld from model prompts, apart from the task and allowed source slice.
 \toprule
 Hypothesis & Observed outcome \\
 \midrule
-H1 & A and D each resolved 0/10. D used fewer tokens. Meaningful non-inferiority remains unestablished. \\
+H1 & 7B: A and D each resolved 0/10, and D used fewer tokens. Meaningful non-inferiority remains unestablished. 35B with harness fixes: A 1/10, D 2/10. \\
 H2 & D had more silent handoffs per attempt than B or C. \\
 H3 & Mixed. First-pass valid, C vs D: fixture 0/3 vs 0/3; SWE-QA v2
 0/30 vs 9/30. SWE-bench D 0/10 first pass, 10/10 after repair. \\
@@ -143,17 +160,45 @@ Energy & SWE-QA device readings unavailable. SWE-bench energy unmeasured. \\
 \end{table}
 
 \subsection{H1: Resolution and cost}
-% Evidence summary for integration. Gaurav owns the final H1 narrative.
-The primary v1 comparison gives a D minus A resolution difference of
-zero percentage points, within the descriptive five-point margin
-(Table~\ref{tab:swebench}). With ten paired failures and one seed, the
-data do not establish meaningful non-inferiority. D consumed fewer tokens
-including design, but tokens per correct result are undefined for both
-arms because neither resolved an instance.
+The primary v1 comparison, which omitted the repository summary the
+proposal gives the designer, gives a D minus A resolution difference of zero
+percentage points, inside the five-point margin (Table~\ref{tab:swebench}).
+With ten paired failures and one seed, that non-inferiority is uninformative.
+Both arms resolve 0/10, so tokens per correct result are undefined. D's lower
+total, 1,018,132 tokens against A's 2,124,595, including 21,312 design tokens,
+comes from stopping early: \texttt{design()} sees the issue text and the parent
+card, not the repository, and the subagent then repeats a read of a path that
+does not exist. A spends its 30 steps reading and listing. A positive control
+applies SWE-bench's official fix and this runner's resolution check: 9 of 10
+instances resolve, and none resolve at the base commit, so those zeros are the
+subagents. \artifact{pylint-dev__pylint-4551} stays unresolved under the gold
+patch in this environment and is unvalidated. The run used the pinned
+\artifact{qwen2.5-coder:7b} weights, temperature 0.2, \texttt{num\_ctx} 16384,
+and seed 1, on Ollama 0.32.15, because Ada's driver cannot load the pinned
+0.40.14 CUDA build. Resolution is \texttt{FAIL\_TO\_PASS} only.
+\texttt{PASS\_TO\_PASS} and energy were not measured. V2 restores the repository
+summary, cuts D's tool denials from 209 to 32, and still resolves 0/10.
+
+A supplementary run tested whether the zeros come from model size. It used
+\artifact{qwen3.6:35b-a3b}, a 35.5B mixture of experts with about 3B
+parameters active per token, on the v2 configuration. Under the identical
+harness, A spent 24 of its 30 steps on astropy-12907 requesting inclusive
+201-line ranges. The range rule refuses a request once the end minus the start
+reaches 200, and its message gives no reason. Once the history passed 16k tokens,
+Ollama also dropped the oldest messages, which begin with the task statement.
+We stopped that arm after one instance and enabled three opt-in fixes: an
+overlong range returns its first 200 lines, the history keeps the task and the
+most recent turns, and the card allows 60 steps and 3,600 seconds. A then
+resolved flask-5014, and D resolved flask-5014 and requests-1142, all on
+instances that the positive control validates. These rows change the model and
+the harness together, so they show what a larger model achieves under a
+corrected harness without isolating model size.
 
 \begin{table}[t]
 \caption{SWE-bench at seed 1. Each row covers the same ten issues.
-V2 adds a repository summary for the designer. A makes no design call.}
+V2 adds a repository summary for the designer. A makes no design call. The 35B
+rows use \artifact{qwen3.6:35b-a3b}, the v2 inputs and the fixed harness
+(60 steps). The other rows use the pinned 7B model and 30 steps.}
 \label{tab:swebench}
 \centering
 \setlength{\tabcolsep}{3pt}
@@ -165,6 +210,9 @@ v1 & A & 0/10 & 0 & 2,124,595 & 58 \\
 v1 & D & 0/10 & 21,312 & 1,018,132 & 209 \\
 v2 & A & 0/10 & 0 & 2,124,100 & 58 \\
 v2 & D & 0/10 & 28,652 & 1,362,598 & 32 \\
+\midrule
+35B & A & 1/10 & 0 & 3,155,743 & 10 \\
+35B & D & 2/10 & 36,480 & 3,951,540 & 129 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -343,7 +391,9 @@ more actions feasible without establishing semantic correctness or
 improving observed resolution. H2 is evaluated by the paired SWE-QA
 handoffs.
 
-The two benchmarks fail D through one mechanism. The validator authorizes
+\input{figures/mechanism.tex}
+
+The two benchmarks fail D through one mechanism (Figure~\ref{fig:mechanism}). The validator authorizes
 paths lexically, against the parent card, and never checks that they
 exist. A designer that cannot see the repository therefore passes
 validation with a slice the subagent cannot use. On SWE-QA the subagent
@@ -356,9 +406,18 @@ A positive control rules out the evaluation itself. With SWE-bench's gold
 patch applied, nine of ten instances resolve and none does at the base
 commit; Pylint's gold patch still fails two of its target tests in our
 environment, so its row is unvalidated.
-The remaining gap is capability. Our 7B subagent edits by replacing whole
-files under a 30-step ceiling. A validator that checks path existence,
-and a design input that grounds the slice, are the direct remedies.
+Our 7B subagent edits by replacing whole files under a 30-step ceiling.
+The 35B run shows how the harness interface limits a stronger model. It read
+long files in 200-line ranges, which exposed the off-by-one refusal and the
+dropped task statement; the 7B read whole files and hit the refusal once in
+about 900 steps. The first resolutions appeared once both were fixed. D still
+authorized missing files at this scale, and all 129 of its denials were
+\texttt{tool.path} refusals, 58 of them on one instance. The return gate also
+refused correct work. On flask-5014, D's patch passed its own pytest hook, and the gate rejected the
+return because the summary omitted the test output its contract required. A
+validator that checks path existence and a design input that grounds the
+slice address the first failure. A gate that reads hook results directly would
+address the second.
 
 \section{Energy efficiency}
 The CPU meter reads RAPL package counters. The NVIDIA meter integrates
@@ -382,6 +441,9 @@ and server warm-up limit its wall-clock comparisons. SWE-bench used
 Ollama 0.32.15 on an RTX 2080 Ti per instance with the same model
 weights. Omitting \texttt{PASS\_TO\_PASS} tests leaves regression
 preservation unevaluated. H3 uses one fixture, two benchmarks and one model tier.
+The 35B rows change the model, the step budget and two harness behaviours at
+once. They ran one request at a time with a 128-token prompt batch, because
+Ollama 0.32.15 aborted in cuBLAS on the 2080 Ti at the default batch.
 
 \section{Conclusion}
 HarnessSpec makes delegation policy and its repair costs observable.
@@ -389,7 +451,8 @@ On the fixture, repair raised D's final validity after all first drafts
 failed. D produced more source-verified silent handoffs than B or C on
 SWE-QA. Independent grades are needed to assess answer accuracy.
 On SWE-bench, D spent fewer tokens than A while both resolved zero
-issues. On SWE-QA, D saved 38,535 subagent tokens relative to A and
+issues with the 7B model. A 35B model with two harness fixes resolved one
+issue for A and two for D. On SWE-QA, D saved 38,535 subagent tokens relative to A and
 spent 48,238 designing its specifications. All specifications were
 designed afresh, leaving the return on reuse unmeasured.
 
@@ -399,6 +462,9 @@ contains the SWE-QA aggregates. The release notes give the offline checks and AC
 (\artifact{docs/PUBLICATION.md}). At commit \texttt{4e03342}, the
 \href{https://github.com/Gaurav7888/HarnessSpec/blob/4e033422732ca01e3a7c79ab18075ff892dbab09/docs/SWEBENCH.md}{SWE-bench run record}
 identifies both result files, per-instance traces, the positive control and the Ada job scripts.
+The 35B run, its pin file and the opt-in fixes are in
+\href{https://github.com/Gaurav7888/HarnessSpec/pull/5}{pull request 5}
+(commit \texttt{52c2b74}).
 The associated AI log credits Cursor/Grok for Gaurav's runner and Claude
 Code for Affan's runner fixes and Ada runs.
 

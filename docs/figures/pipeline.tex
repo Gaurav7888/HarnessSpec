@@ -1,6 +1,6 @@
 % One figure for the report. Include with \input{docs/figures/pipeline.tex}
 % Requires \usepackage{tikz} and \usetikzlibrary{arrows.meta,positioning}
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}[
   font=\scriptsize\sffamily,
@@ -20,4 +20,4 @@
 \end{tikzpicture}
 \caption{One attempt. \texttt{design()} emits the harness. \texttt{executable\_spec} either returns a spec the runtime can run or rejects the attempt. The runtime then enforces the budgets and tool grants, and the return gate plus the instance tests decide the outcome.}
 \label{fig:pipeline}
-\end{figure}
+\end{figure*}

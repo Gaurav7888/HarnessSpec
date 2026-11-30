@@ -1,0 +1,24 @@
+% One mechanism behind D's failures on both benchmarks. Requires tikz with arrows.meta, positioning.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily, node distance=3mm,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=9mm, text width=2.6cm},
+  bad/.style={box, fill=black!8},
+  arr/.style={-{Stealth[length=1.4mm]}, semithick}
+]
+  \node[box] (in) {Designer input\\issue text and parent card;\\no file listing};
+  \node[box, right=of in] (spec) {Spec authorizes\\\texttt{requests.py}\\(file does not exist)};
+  \node[box, right=of spec] (val) {Validator passes it:\\path is inside the\\granted root (lexical)};
+  \node[box, right=of val] (run) {Runtime refuses every\\read: \texttt{tool.path}};
+  \node[bad, above right=1mm and 4mm of run] (sb) {SWE-bench: steps spent\\on refused reads;\\209 denials, 0/10};
+  \node[bad, below right=1mm and 4mm of run] (qa) {SWE-QA: answer without\\reading sources; 15 of 16\\accepted D answers uncited};
+  \draw[arr] (in) -- (spec);
+  \draw[arr] (spec) -- (val);
+  \draw[arr] (val) -- (run);
+  \draw[arr] (run.east) -- (sb.west);
+  \draw[arr] (run.east) -- (qa.west);
+\end{tikzpicture}
+\caption{One mechanism behind D's failures on both benchmarks (7B, primary runs). The validator checks paths against the parent card's grants but never against the repository, so a designer that cannot see the files can authorize a slice the subagent cannot use. Giving the designer a repository summary cut SWE-bench denials from 209 to 32. With a 35B model, all 129 of D's denials were still reads of nonexistent files.}
+\label{fig:mechanism}
+\end{figure*}
