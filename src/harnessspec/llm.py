@@ -8,13 +8,16 @@ digest, context window, or temperature. Standard library only.
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL_PIN = ROOT / "pilot" / "model.json"
+# HARNESSSPEC_MODEL_PIN points a whole run at another pin file (the 35B supplementary
+# run uses pilot/model_35b.json); every caller of load_pin() then agrees on it.
+MODEL_PIN = Path(os.environ.get("HARNESSSPEC_MODEL_PIN") or ROOT / "pilot" / "model.json")
 DEFAULT_HOST = "http://localhost:11434"
 
 # Ollama 0.40 reports a model's digest as its manifest's config-layer digest;
@@ -25,6 +28,9 @@ DEFAULT_HOST = "http://localhost:11434"
 EQUIVALENT_DIGESTS = {
     "sha256:4aaba1ee422af93aad53ecbdfc8a159770cf254a9950b7a4304cf9ee3555ef31":
         "sha256:dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+    # qwen3.6:35b-a3b (pilot/model_35b.json): manifest from registry.ollama.ai, 2026-11-29.
+    "sha256:a7eb95c53bcf96b4bdd008d0fab4a5dac88047d9c1a7a9ab88ed453423fbd87c":
+        "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
 }
 
 
@@ -41,8 +47,8 @@ class Reply:
         return self.prompt_tokens + self.output_tokens + self.reasoning_tokens
 
 
-def load_pin(path: Path = MODEL_PIN) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_pin(path: Path | None = None) -> dict:
+    return json.loads((path or MODEL_PIN).read_text(encoding="utf-8"))
 
 
 class OllamaClient:
@@ -91,6 +97,10 @@ class OllamaClient:
             "stream": False,
             "options": {**self.pin["options"], "seed": seed},
         }
+        if "think" in self.pin:
+            # A pin for a thinking model can switch thinking off, so it answers directly
+            # as the 7B does. Pins without the key send nothing, as before.
+            body["think"] = self.pin["think"]
         if self.max_output_tokens is not None:
             body["options"]["num_predict"] = self.max_output_tokens
         if json_mode:

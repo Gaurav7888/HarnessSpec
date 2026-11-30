@@ -38,7 +38,8 @@ start_ollama() {
       compute=$(grep -m1 "inference compute" "$log" || true)
       echo "$compute"
       # A CPU fallback runs a 7B call in minutes, not seconds; stop rather than waste the job.
-      if ! grep -q "library=CUDA" <<< "$compute"; then
+      # ALLOW_CPU=1 is for download-only jobs (pull_model.sbatch), which never generate.
+      if [ "${ALLOW_CPU:-0}" != 1 ] && ! grep -q "library=CUDA" <<< "$compute"; then
         echo "ollama did not find a CUDA GPU; refusing to run on CPU (see $log)" >&2
         return 1
       fi

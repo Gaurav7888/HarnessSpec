@@ -239,3 +239,17 @@ The final replay matched the committed aggregate byte for byte. All 114 tests pa
   - Nine instances fail at the base commit and pass with the gold patch.
   - pylint-4551 still fails two of its own FAIL_TO_PASS tests with the gold patch. Its install follows SWE-bench 2.1.0's spec but resolves today's dependency versions, so its evaluation is reported as unvalidated.
 - No model was invoked.
+
+## 2026-11-29 (SWE-bench model-scale run, supplementary)
+
+- Tool: Claude Code (Claude Opus 5.5), for Affan.
+- Task: test whether the 0/10 is mostly down to model size by rerunning the v2 configuration (A and D, seed 1, repository summary) on all ten instances with `qwen3.6:35b-a3b` in place of the pinned 7B.
+  - `HARNESSSPEC_MODEL_PIN` points one run at `pilot/model_35b.json`. `pilot/model.json` and every recorded result are unchanged, and A's spec now records the pin's tier (identical for the 7B pin).
+  - Ada: `watch_2080ti.sh` waits for a fully idle 2080 Ti node. It then submits a CPU-only download into that node's `/ssd_scratch` (`pull_model.sbatch`) and the 4-GPU run after it on the same node (`swebench_35b.sbatch`).
+  - Freed 2080 Ti nodes were taken within minutes, so the run was queued directly as one 4-GPU job instead. It downloads the model into `/ssd_scratch` itself (the GPUs sit idle for about 3 hours), which holds a place in line.
+  - The run starts with the smoke test and stops if the digest, CUDA or full GPU placement check fails.
+  - First attempt (job 107196, gnode075, driver 570) crashed in cuBLAS on D's first design call. Fixture A had resolved in 7 steps at 2.7 s per call. Ollama also reported that `qwen35moe` cannot serve parallel requests. The rerun uses one worker, so no attempt's 900 s budget includes queueing, and excludes gnode075.
+  - The rerun (job 107366, gnode065, driver 580) crashed on the same call, so the driver was not the cause. Probe job 107375 tried D's design call four ways. The default settings and speculative decoding off (`draft_num_predict` 0) both crashed. A 128-token prompt batch passed (27 s), and so did flash attention off (42 s). The pin now sets `num_batch` 128. That can change floating-point results slightly but not the model.
+- Result (job 107401, 3 h 19 min on gnode065): A resolves 1/10 (flask-5014) and D 2/10 (flask-5014, requests-1142). D's 129 denials are all nonexistent paths. See `docs/SWEBENCH.md`, "Supplementary: a larger model".
+- Parity arm (job 107377) stopped after one instance (astropy-12907; A and D unresolved, both at 30 steps). A spent 24 of its 30 steps and D 8 on `tool.line_range` refusals. The model kept asking for inclusive 201-line ranges (3900-4100), and the refusal never said why. The 7B hit this once in about 900 steps, because it read whole files. Once the history passed 16k tokens, Ollama also dropped the oldest messages, which begins with the task statement.
+- Fixed-harness arm (`FIXED=1`, `pilot/swebench_35b_fixed/`): too-long ranges are clamped to 200 lines and the response says so. The history window keeps the system message, the opening prompt and the most recent turns within 40,000 characters. The card allows 60 steps, 16,000 generated tokens and 3,600 s. All of these are off by default, so every recorded run is reproduced unchanged. It answers "can the 35B resolve anything once the harness stops getting in its way?", not the parity question.

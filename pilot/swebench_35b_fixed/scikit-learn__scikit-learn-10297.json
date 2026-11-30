@@ -1,0 +1,38 @@
+[
+  {
+    "benchmark": "swebench",
+    "budget_violations": 0,
+    "design_tokens": 0,
+    "designer": "A",
+    "first_pass_valid": true,
+    "hook_failures": 0,
+    "model": "qwen3.6:35b-a3b",
+    "model_digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+    "resolved": false,
+    "rounds": 0,
+    "seed": 1,
+    "silent_handoff": false,
+    "subagent_tokens": 89496,
+    "task_id": "scikit-learn__scikit-learn-10297",
+    "tool_denials": 0,
+    "wall_clock_s": 459.513
+  },
+  {
+    "benchmark": "swebench",
+    "budget_violations": 0,
+    "design_tokens": 7698,
+    "designer": "D",
+    "first_pass_valid": false,
+    "hook_failures": 1,
+    "model": "qwen3.6:35b-a3b",
+    "model_digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+    "resolved": false,
+    "rounds": 2,
+    "seed": 1,
+    "silent_handoff": false,
+    "subagent_tokens": 179895,
+    "task_id": "scikit-learn__scikit-learn-10297",
+    "tool_denials": 58,
+    "wall_clock_s": 85.265
+  }
+]

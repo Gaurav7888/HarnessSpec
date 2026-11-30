@@ -1,0 +1,38 @@
+[
+  {
+    "benchmark": "swebench",
+    "budget_violations": 0,
+    "design_tokens": 0,
+    "designer": "A",
+    "first_pass_valid": true,
+    "hook_failures": 0,
+    "model": "qwen3.6:35b-a3b",
+    "model_digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+    "resolved": true,
+    "rounds": 0,
+    "seed": 1,
+    "silent_handoff": false,
+    "subagent_tokens": 175195,
+    "task_id": "pallets__flask-5014",
+    "tool_denials": 0,
+    "wall_clock_s": 396.236
+  },
+  {
+    "benchmark": "swebench",
+    "budget_violations": 0,
+    "design_tokens": 2348,
+    "designer": "D",
+    "first_pass_valid": false,
+    "hook_failures": 0,
+    "model": "qwen3.6:35b-a3b",
+    "model_digest": "sha256:99afa5bbf1e7038bda7d028e100ee76b7337c943468d52590de3282db7b52adb",
+    "resolved": true,
+    "rounds": 1,
+    "seed": 1,
+    "silent_handoff": false,
+    "subagent_tokens": 13549,
+    "task_id": "pallets__flask-5014",
+    "tool_denials": 0,
+    "wall_clock_s": 67.278
+  }
+]
