@@ -1,0 +1,14 @@
+{
+  "instance_id": "pylint-dev__pylint-4551",
+  "setup_s": 235.6,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": false,
+  "gold_tail": [
+    "=========================== short test summary info ============================",
+    "FAILED tests/unittest_pyreverse_writer.py::test_dot_files[packages_No_Name.dot]",
+    "FAILED tests/unittest_pyreverse_writer.py::test_dot_files[classes_No_Name.dot]",
+    "2 failed, 24 passed in 0.10s"
+  ],
+  "control_ok": false
+}

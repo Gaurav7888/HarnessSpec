@@ -1,0 +1,12 @@
+{
+  "instance_id": "sphinx-doc__sphinx-10323",
+  "setup_s": 308.6,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": true,
+  "gold_tail": [
+    ".                                                                        [100%]",
+    "1 passed in 0.09s"
+  ],
+  "control_ok": true
+}

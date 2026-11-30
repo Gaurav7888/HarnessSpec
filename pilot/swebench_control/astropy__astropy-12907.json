@@ -1,0 +1,14 @@
+{
+  "instance_id": "astropy__astropy-12907",
+  "setup_s": 600.8,
+  "base_resolved": false,
+  "gold_applied": true,
+  "gold_resolved": true,
+  "gold_tail": [
+    "Internet access disabled",
+    "..                                                                       [100%]",
+    "2 passed in 0.19s",
+    "<frozen importlib._bootstrap>:228: RuntimeWarning: numpy.ndarray size changed, may indicate binary incompatibility. Expected 80 from C header, got 96 from PyObject"
+  ],
+  "control_ok": true
+}
