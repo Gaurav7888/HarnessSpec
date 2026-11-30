@@ -23,7 +23,7 @@
 \begin{abstract}
 An orchestrator that delegates repository work to a subagent chooses its
 instructions, context, tools, budget and the evidence it expects back.
-Systems such as AOrchestra emit this choice as an untyped tuple. A poor
+Systems such as AOrchestra emit this choice as a four-field tuple. A poor
 delegation then surfaces only after the subagent has run. HarnessSpec writes the
 delegation as a typed specification. A deterministic validator checks it
 against the parent's capability card before execution, a bounded loop repairs
@@ -37,8 +37,10 @@ in 15 of 30 SWE-QA attempts, against 5 for B and 0 for C. Neither A nor D
 resolved a SWE-bench issue with the 7B model, while the gold patches resolved
 nine of ten. Both benchmarks expose a path-selection failure: a designer
 without a repository listing can authorize a nonexistent file. With a 35B model and
-two harness fixes, A resolved 1 of 10 issues and D resolved 2. The 57 accepted
-SWE-QA answers await final grade import. Each run designed its specification afresh.
+a modified harness, A resolved 1 of 10 issues and D resolved 2.
+Condition-masked team grading of all 57 accepted SWE-QA answers yielded
+one pass for D and none for A, B or C. D spent 324,478 tokens per correct
+answer. Each run designed its specification afresh.
 \end{abstract}
 \maketitle
 
@@ -52,7 +54,7 @@ The report makes four contributions. HarnessSpec 0.1 is an eight-field
 schema whose limits come from a parent capability card. A deterministic
 validator returns typed errors, and a bounded repair loop answers them. One
 runner enforces parent ceilings and each design's return contract. An
-evaluation on three task sets traces D's failures to one mechanism.
+evaluation on three task sets identifies a recurring path-selection failure.
 Figure~\ref{fig:pipeline} shows one attempt end to end.
 
 \section{Related work}
@@ -136,7 +138,9 @@ and repository revisions and verifies evidence paths and line bounds.
 The pilot uses the five published scoring dimensions and the 70/100 pass
 threshold. The five dimensions are correctness, completeness, relevance, clarity and
 reasoning, each scored from 0 to 10. The total is twice their sum.
-Accepted nonempty answers enter a private, blinded human-review packet. Citations are verified
+The team graded accepted nonempty answers with condition labels masked.
+Totals of 70 or higher passed, 50--69 earned partial credit, and lower scores
+failed. Only passes counted as correct. Citations are verified
 separately from the answer grade. Repository metadata and gold answers are
 withheld from model prompts, apart from the task and allowed source slice.
 
@@ -163,7 +167,7 @@ Energy & SWE-QA device readings unavailable. SWE-bench energy unmeasured. \\
 The primary v1 comparison, which omitted the repository summary the
 proposal gives the designer, gives a D minus A resolution difference of zero
 percentage points, inside the five-point margin (Table~\ref{tab:swebench}).
-With ten paired failures and one seed, that non-inferiority is uninformative.
+Ten paired failures and a single seed cannot establish meaningful non-inferiority.
 Both arms resolve 0/10, so tokens per correct result are undefined. D's lower
 total, 1,018,132 tokens against A's 2,124,595, including 21,312 design tokens,
 includes failed attempts with inexpensive repeated reads: \texttt{design()} sees the issue text and the parent
@@ -179,7 +183,7 @@ and seed 1, on Ollama 0.32.15, because Ada's driver cannot load the pinned
 \texttt{PASS\_TO\_PASS} and energy were not measured. V2 restores the repository
 summary, cuts D's tool denials from 209 to 32, and still resolves 0/10.
 
-A supplementary run tested whether the zeros come from model size. It used
+A supplementary run explored resolution with a larger model. It used
 \artifact{qwen3.6:35b-a3b}, a 35.5B mixture of experts with about 3B
 parameters active per token, on the v2 configuration. Under the identical
 harness, A spent 24 of its 30 steps on astropy-12907 requesting inclusive
@@ -190,7 +194,9 @@ We stopped that arm after one instance and enabled three opt-in fixes: an
 overlong range returns its first 200 lines, the history keeps the task and the
 most recent turns, and the card allows 60 steps and 3,600 seconds. A then
 resolved flask-5014, and D resolved flask-5014 and requests-1142, all on
-instances that the positive control validates. These rows change the model and
+instances that the positive control validates. Including design costs, this
+corresponds to 3,155,743 tokens per resolved issue for A and 1,975,770
+for D. These rows change the model and
 the harness together, so they show what a larger model achieves under a
 corrected harness without isolating model size.
 
@@ -278,12 +284,12 @@ D & 48,238 & 276,240 & 324,478 & 9/30 & 21 \\
 \end{table}
 
 \begin{table}[t]
-\caption{V2 runtime and grading status across all attempts. Budget counts intercepted over-budget actions. Preflight stops require no extra action. Wall time includes design and execution.}
+\caption{SWE-QA v2 runtime across all attempts. Budget counts intercepted over-budget actions. Preflight stops require no extra action. Wall time includes design and execution.}
 \centering
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrr}
 \toprule
-Arm & Budget & Denials & Hooks failed & Wall (min) & Pending \\
+Arm & Budget & Denials & Hooks failed & Wall (min) & Graded \\
 \midrule
 A & 2 & 74 & 0 & 92.4 & 19 \\
 B & 3 & 93 & 0 & 163.9 & 13 \\
@@ -302,9 +308,39 @@ and C by 93.8 points (80.0 to 100.0). These intervals use the 10,000
 and 9,724 bootstrap draws, respectively, with defined denominators.
 The format gate alone flagged two answers across all four conditions.
 Source verification identified 25 silent handoffs.
-The 63 execution failures have finalized result rows. All 57 accepted
-answers await final grade import. Semantic accuracy and tokens per correct
-answer remain pending.
+\subsection{SWE-QA semantic accuracy}
+All 120 rows are final (Table~\ref{tab:grades}). Of 57 accepted answers,
+one passed, 19 earned partial credit and 37 failed. Another 63 attempts
+ended without a gradable answer. Across all attempts D scored 1/30
+(3.3\%) and A, B and C each scored 0/30. Conditional on acceptance,
+D scored 1/16 (6.25\%). The sole pass met the 70-point threshold exactly.
+
+\begin{table}[t]
+\caption{Final SWE-QA v2 grading. Pass, partial and fail count graded
+answers only. Accuracy and token costs include all 30 attempts per arm.
+A dash means the cost per correct answer is undefined.}
+\label{tab:grades}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Arm & Pass & Partial & Fail & Accuracy & Tokens/correct \\
+\midrule
+A & 0 & 6 & 13 & 0/30 & --- \\
+B & 0 & 7 & 6 & 0/30 & --- \\
+C & 0 & 4 & 5 & 0/30 & --- \\
+D & 1 & 2 & 13 & 1/30 & 324,478 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+D exceeded each comparator by 3.3 percentage points on accuracy
+(paired 95\% task-bootstrap interval 0.0 to 10.0 points in each
+comparison). With just one passing answer, the data cannot distinguish
+a stable advantage from variation across questions. The 324,478 tokens
+include design, repairs and subagent execution across all D attempts.
+The other arms have zero correct answers, so their tokens per correct
+answer are undefined.
 
 \subsection{H3: Validity and revision}
 All four designers share one function, \texttt{design()}. C asks for the instruction, context, tools and model and is scored as
@@ -347,7 +383,8 @@ The benchmark designs add real tasks. On SWE-QA v2, first-pass validity
 rose from C's 0/30 to D's 9/30 over three seeds, with 21 repair rounds in
 total. On SWE-bench, every first D reply in v1 and v2 named \texttt{pytest}
 with a test selector (\texttt{command.unknown}); the compiler reduced it, and
-all ten designs ran after one round (one v2 design took two). H3 is therefore
+all ten designs ran in each variant. V1 needed one round per design,
+and one v2 design needed a second round. H3 is therefore
 mixed: the C-to-D rise appears on SWE-QA but not on the fixture, and D's own
 first-pass rate ranged from 0 to 30\%. Because C cannot be valid under this
 validator, that rise partly restates the protocol.
@@ -362,7 +399,7 @@ followed inspection of earlier output and preceded this run: error hints with
 an unchanged-reply stop, and command reduction, which followed the same
 selector failure in v1 (\artifact{pilot/h3_results.json}, before
 \texttt{pytest} joined the allowlist) and in six SWE-QA designs. Nothing was
-tuned on these results. With one model, the tier part of H3 is untested.
+tuned on these results. The supplementary 35B study omitted C, leaving the tier comparison in H3 untested.
 
 \subsection{H4: Design-cost amortization}
 For compatible, correct A/D pairs in the same repository revision and
@@ -374,8 +411,8 @@ In v2, A minus D averaged 1,284.5 subagent tokens per matched attempt
 (95\% interval $-5{,}205.3$ to $8{,}085.9$). D saved 38,535 execution
 tokens across 30 matched pairs, spent 48,238 on design and used 9,703
 more tokens overall. Differences in acceptance and early stops contribute
-to this comparison. With no graded successful pairs, a quality-adjusted
-break-even is undefined. Every attempt designed afresh, with zero
+to this comparison. Final grading yielded zero A/D pairs in which both answers passed.
+The quality-adjusted break-even is therefore undefined. Every attempt designed afresh, with zero
 specification cache hits.
 
 \section{Discussion}
@@ -393,13 +430,12 @@ handoffs.
 
 \input{figures/mechanism.tex}
 
-The two benchmarks fail D through one mechanism (Figure~\ref{fig:mechanism}). The validator authorizes
+The traces illustrate a shared path-selection failure (Figure~\ref{fig:mechanism}). The validator authorizes
 paths lexically, against the parent card, and never checks that they
 exist. A designer that cannot see the repository therefore passes
-validation with a slice the subagent cannot use. On SWE-QA the subagent
-then answers without reading its sources: D recorded 194 tool denials
-against A's 74, and 15 of its 16 accepted answers carried no verified
-citation. On SWE-bench the same subagent spends its step budget on
+validation with a slice the subagent cannot use. On SWE-QA v2, D recorded 194 tool denials against A's 74, and 15 of
+its 16 accepted answers carried no verified citation. The aggregate does
+not identify the cause of each unsupported handoff. On SWE-bench the same subagent spends its step budget on
 refused reads. A fails differently. It keeps every grant and explores
 until its 30 steps run out, writing files on only two of ten instances.
 With SWE-bench's gold
@@ -410,7 +446,7 @@ Our 7B subagent edits by replacing whole files under a 30-step ceiling.
 The 35B run shows how the harness interface limits a stronger model. It read
 long files in 200-line ranges, which exposed the off-by-one refusal and the
 dropped task statement; the 7B mostly read whole files and hit this refusal once in
-about 900 steps. The first resolutions appeared once both were fixed. D still
+914 recorded steps across v1 and v2. The first resolutions appeared once both were fixed. D still
 had 129 path denials: 77 reads failed the existing-file check and 52 fell
 outside the harness grant. The return gate also
 refused correct work. On flask-5014, D's patch passed its own pytest hook, and the gate rejected the
@@ -431,11 +467,15 @@ three repositories and ten SWE-bench instances. SWE-QA v2 used three seeds per c
 share repository context and do not establish population-level effects.
 Acceptance differs across conditions, so fewer silent handoffs per
 attempt can arise through rejection. Reference annotations may contain
-offsets or incomplete evidence. Three team members have disjoint assignments
-with condition labels masked. Familiarity with aggregate results may influence
-judgment, and this design does not measure inter-rater agreement. Codex
-proposed scores for Dinesh's 19 answers after checking the pinned source.
-Human review of those proposals is pending.
+offsets or incomplete evidence. Each team member graded a disjoint set
+of 19 answers with condition labels masked, so inter-rater agreement is
+unmeasured. Gaurav and Dinesh disclosed prior exposure to aggregate
+results. Gaurav also recorded that the candidate texts were new to him.
+Affan confirmed his scores and rationales. His grading date and
+prior-exposure declaration were unavailable. Codex checked the pinned
+source and proposed scores and rationales for Dinesh's set. Dinesh
+reviewed and approved all 19 as written. Team familiarity and assistance
+for one reviewer's set limit comparisons across conditions.
 Common runtime ceilings allow different combined token expenditure.
 The required named goal command cannot grade semantic QA accuracy.
 V1 used Ollama 0.34.0 with weights registered under 0.40.14.
@@ -452,10 +492,12 @@ Ollama 0.32.15 aborted in cuBLAS on the 2080 Ti at the default batch.
 HarnessSpec makes delegation policy and its repair costs observable.
 On the fixture, repair raised D's final validity after all first drafts
 failed. D produced more source-verified silent handoffs than B or C on
-SWE-QA. Semantic accuracy awaits the final team grades.
+SWE-QA. Of the 120 attempts, only one D answer passed team grading.
+That gives D a defined cost per correct answer but too few successes to
+establish a reliable accuracy advantage.
 On SWE-bench, D spent fewer tokens than A while both resolved zero
-issues with the 7B model. A 35B model with two harness fixes resolved one
-issue for A and two for D. On SWE-QA, D saved 38,535 subagent tokens relative to A and
+issues with the 7B model. A 35B model resolved one
+issue for A and two for D under the modified harness. On SWE-QA, D saved 38,535 subagent tokens relative to A and
 spent 48,238 designing its specifications. All specifications were
 designed afresh, leaving the return on reuse unmeasured.
 
@@ -474,7 +516,7 @@ Code for Affan's runner fixes and Ada runs.
 For SWE-QA methods and grading, see \artifact{docs/SWEQA_V2.md} and
 \artifact{docs/SWEQA_AUDIT.md}. The project AI log
 (\artifact{docs/AI_USE.md}) records Codex's contributions to SWE-QA,
-verification and report integration, Claude Code's work on orchestration,
+verification, AI-assisted grading and report integration, Claude Code's work on orchestration,
 repair and H3, and changes made after examining model outputs.
 
 \begin{thebibliography}{9}
